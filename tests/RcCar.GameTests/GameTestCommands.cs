@@ -8,6 +8,7 @@ using UnityEngine;
 namespace LouisPaulet.RcCar {
   public partial class RcCarController {
     private readonly System.Collections.Generic.List<GameObject> _gameTestWalls = new System.Collections.Generic.List<GameObject>();
+    private bool _holdGameTestPose;
     private void ProcessGameTestCommand() {
       string directory = Environment.GetEnvironmentVariable("RC_CAR_GAME_TEST_DIR")
         ?? Path.Combine(Environment.GetFolderPath(Environment.SpecialFolder.UserProfile),
@@ -20,6 +21,29 @@ namespace LouisPaulet.RcCar {
       try {
         float Number(int i) => float.Parse(args[i], CultureInfo.InvariantCulture);
         switch (args[0]) {
+          case "drive-frame":
+            // Advance real driving once. Hold the resulting pose between requests
+            // so keyboard polling cannot recenter the wheels before measurement.
+            _holdGameTestPose = true;
+            _movement.Drive(Number(1), Number(2));
+            _cameraService.MoveTargetTo(_car.transform.position);
+            goto case "wheels";
+          case "wheels":
+            WriteGameTestResponse(directory, _movement.GameTestWheels());
+            return;
+          case "resume":
+            _holdGameTestPose = false;
+            _movement.Stop();
+            break;
+          case "view":
+            _cameraService.HorizontalAngle = Number(1);
+            _cameraService.VerticalAngle = Number(2);
+            _cameraService.ZoomLevel = Number(3);
+            _cameraService.FieldOfView = Number(4);
+            _cameraService.NearClipPlane = .05f;
+            _cameraService.MoveTargetTo(_car.transform.position + Vector3.up * Number(5));
+            WriteGameTestResponse(directory, _cameraService.OffsetFromTarget.ToString("F3"));
+            return;
           case "position":
             _movement.Stop();
             _car.transform.SetPositionAndRotation(new Vector3(Number(1), Number(2), Number(3)),
@@ -74,6 +98,21 @@ namespace LouisPaulet.RcCar {
   }
 
   internal sealed partial class RcCarMovement {
+    internal string GameTestWheels() {
+      var state = new System.Collections.Generic.List<string>();
+      Vector3 p = _car!.transform.position;
+      state.Add(FormattableString.Invariant($"{p.x:R} {p.y:R} {p.z:R} {_car.transform.eulerAngles.y:R}"));
+      foreach (Transform wheel in _wheels!) {
+        Quaternion rotation = wheel.localRotation;
+        Vector3 axle = rotation * Vector3.right;
+        float steer = Vector3.SignedAngle(Vector3.right, axle, Vector3.up);
+        float roll = Vector3.SignedAngle(Vector3.up, rotation * Vector3.up, -axle);
+        Mesh mesh = wheel.GetComponent<MeshFilter>().sharedMesh;
+        state.Add(FormattableString.Invariant($"{steer:R} {roll:R} {mesh.vertexCount} {mesh.subMeshCount}"));
+      }
+      return string.Join(" ", state);
+    }
+
     internal Vector3 GameTestMove(Vector3 position, Quaternion rotation, Vector3 displacement, float steering) {
       _steering = steering;
       return Move(position, rotation, displacement, FloorHeight(position), _mapSize.TerrainSize2D);

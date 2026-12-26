@@ -8,7 +8,8 @@ Build with -p:RcCarGameTests=true; see README.md for launch instructions.
 import argparse
 import json
 from pathlib import Path
-import time
+
+import game_test_client
 
 
 def main():
@@ -21,20 +22,7 @@ def main():
     results = []
 
     def command(text):
-        response = directory / "response.txt"
-        response.unlink(missing_ok=True)
-        pending = directory / "pending.txt"
-        pending.write_text(text)
-        pending.replace(directory / "request.txt")
-        deadline = time.monotonic() + 10
-        while time.monotonic() < deadline:
-            if response.exists():
-                value = response.read_text()
-                if value.startswith("ERROR"):
-                    raise RuntimeError(value)
-                return tuple(map(float, value.split()))
-            time.sleep(0.02)
-        raise TimeoutError("No live game test response to: " + text)
+        return game_test_client.command(directory, text)
 
     def drive(start, displacement, count=60, steering=0):
         command("position " + " ".join(map(str, start)))

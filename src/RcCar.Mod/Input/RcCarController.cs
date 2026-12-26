@@ -63,6 +63,7 @@ namespace LouisPaulet.RcCar {
       }
 #if RC_CAR_GAME_TESTS
       ProcessGameTestCommand();
+      if (_holdGameTestPose) return true;
 #endif
 
       Keyboard? keyboard = Keyboard.current;
