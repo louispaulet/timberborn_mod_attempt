@@ -8,7 +8,7 @@ namespace LouisPaulet.RcCar {
     public const float Braking = 12f;
     public const float Coasting = 3f;
     public const float SteeringResponse = 5f;
-    public const float WheelRadius = 0.195f * CarScale;
+    public const float WheelRadius = 0.240f * CarScale; // V4 tread perimeter / (2 pi).
     public const float FrontWheelSteeringAngle = 28f;
     public const float TurnRate = 110f / CarScale;
     public const float CarBlockHeight = 0.70f * CarScale;
@@ -24,7 +24,9 @@ namespace LouisPaulet.RcCar {
     public const float BridgeSupportHeightTolerance = 0.3f;
     public const float WalkableNormalDot = 0.65f;
     public const int MaxCollisionSlideIterations = 3;
-    public static readonly Vector3 CarHalfExtents = new Vector3(0.45f, 0.33f, 0.73f) * CarScale;
-    public static readonly Vector3 CarVisualOffset = new Vector3(0f, -0.0275f, 0f) * CarScale;
+    public static readonly Vector3 CarHalfExtents = new Vector3(0.502f, 0.33f, 0.75f) * CarScale;
+    // The exported V4 tread rests 0.312 units below the model origin.
+    public static readonly Vector3 CarVisualOffset =
+      Vector3.up * (0.312f * CarScale - CarHalfExtents.y - GroundClearance);
   }
 }

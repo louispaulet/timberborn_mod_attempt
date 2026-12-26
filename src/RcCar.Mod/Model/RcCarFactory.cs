@@ -47,7 +47,7 @@ namespace LouisPaulet.RcCar {
       }
       Vector3 center = (min + max) * 0.5f;
       // The hardware extends past the outer sidewall. Steer around the tyre center.
-      center.x = Mathf.Sign(center.x) * 0.325f;
+      center.x = Mathf.Sign(center.x) * 0.400f;
       return center;
     }
 
